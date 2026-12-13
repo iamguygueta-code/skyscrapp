@@ -649,6 +649,15 @@ body.web #deepen,body.web #dMsg,body.web #fbBtn,body.web #fbPanel{display:none!i
 @keyframes gspinc{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
 .tower::before,.wart::before{animation:gspinc 40s linear infinite}
 @media (prefers-reduced-motion:reduce){.tower::before,.wart::before{animation:none}}
+
+/* city suggestions (13.12) */
+.cwrap{position:relative}
+.clist{position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:30;margin:0;padding:4px;list-style:none;background:#0d1828;border:1px solid rgba(220,235,240,.22);border-radius:14px;box-shadow:0 16px 40px -10px rgba(0,0,0,.7);max-height:264px;overflow:auto}
+.clist[hidden]{display:none}
+#cityList button{all:unset;background:none!important;box-shadow:none!important;color:#eef4f6!important;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;cursor:pointer;color:#eef4f6;font:inherit;font-size:15px}
+#cityList button small{color:#8fa0ab;font-size:12.5px;direction:ltr}
+#cityList button:hover,#cityList button:focus-visible,#cityList button.on{background:rgba(143,240,236,.14)!important;outline:none}
+@media(max-width:760px){.wart::before{top:50%;width:140px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -742,8 +751,8 @@ body.web #deepen,body.web #dMsg,body.web #fbBtn,body.web #fbPanel{display:none!i
       <label for="f-time">שעת לידה</label><input id="f-time" type="time">
       <label class="check"><input type="checkbox" id="f-notime"> לא יודע/ת את שעת הלידה</label>
       <label for="f-city">מקום לידה</label>
-      <input id="f-city" list="cities" placeholder="הקלד/י שם עיר…" autocomplete="off">
-      <datalist id="cities"></datalist>
+      <div class="cwrap"><input id="f-city" placeholder="הקלד/י שם עיר…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="cityList" aria-expanded="false">
+      <ul id="cityList" class="clist" role="listbox" aria-label="ערים" hidden></ul></div>
       <p class="hint" id="cityMsg"></p>
       <details id="manual"><summary>העיר לא ברשימה? הזנה ידנית</summary>
         <div class="row">

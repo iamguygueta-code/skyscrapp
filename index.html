@@ -663,6 +663,15 @@ body.web #deepen,body.web #dMsg,body.web #fbBtn,body.web #fbPanel{display:none!i
 @keyframes gspinc{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
 .tower::before,.wart::before{animation:gspinc 40s linear infinite}
 @media (prefers-reduced-motion:reduce){.tower::before,.wart::before{animation:none}}
+
+/* city suggestions (13.12) */
+.cwrap{position:relative}
+.clist{position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:30;margin:0;padding:4px;list-style:none;background:#0d1828;border:1px solid rgba(220,235,240,.22);border-radius:14px;box-shadow:0 16px 40px -10px rgba(0,0,0,.7);max-height:264px;overflow:auto}
+.clist[hidden]{display:none}
+#cityList button{all:unset;background:none!important;box-shadow:none!important;color:#eef4f6!important;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;cursor:pointer;color:#eef4f6;font:inherit;font-size:15px}
+#cityList button small{color:#8fa0ab;font-size:12.5px;direction:ltr}
+#cityList button:hover,#cityList button:focus-visible,#cityList button.on{background:rgba(143,240,236,.14)!important;outline:none}
+@media(max-width:760px){.wart::before{top:50%;width:140px}}
 </style>
 <script>window.SKY_WEB=true;
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -757,8 +766,8 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
       <label for="f-time">שעת לידה</label><input id="f-time" type="time">
       <label class="check"><input type="checkbox" id="f-notime"> לא יודע/ת את שעת הלידה</label>
       <label for="f-city">מקום לידה</label>
-      <input id="f-city" list="cities" placeholder="הקלד/י שם עיר…" autocomplete="off">
-      <datalist id="cities"></datalist>
+      <div class="cwrap"><input id="f-city" placeholder="הקלד/י שם עיר…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="cityList" aria-expanded="false">
+      <ul id="cityList" class="clist" role="listbox" aria-label="ערים" hidden></ul></div>
       <p class="hint" id="cityMsg"></p>
       <details id="manual"><summary>העיר לא ברשימה? הזנה ידנית</summary>
         <div class="row">
@@ -1632,7 +1641,6 @@ function chips(el, arr, name, multi) {
 }
 chips('c-mood', MOODS, 'mood', true);
 $('c-mood').addEventListener('change', e => { const on = vals('mood'); if (on.length > 3) { e.target.checked = false; const h = $('moodHint'); if (h) { h.textContent = 'אפשר לבחור עד 3'; setTimeout(() => { h.textContent = ''; }, 2500); } } }); chips('c-money', MONEY, 'money'); chips('c-traits', TRAITS, 'traits', true);
-$('cities').innerHTML = CITIES.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('');
 {
   let tzs = []; try { tzs = Intl.supportedValuesOf('timeZone'); } catch (e) { tzs = [...new Set(CITIES.map(c => c[4]))]; }
   $('f-tz').innerHTML = tzs.map(t => `<option ${t === 'Asia/Jerusalem' ? 'selected' : ''}>${t}</option>`).join('');
@@ -1640,10 +1648,31 @@ $('cities').innerHTML = CITIES.map(c => `<option value="${c[0]}">${c[1]}</option
 $('f-hours').addEventListener('input', e => $('hoursOut').textContent = e.target.value);
 $('f-notime').addEventListener('change', e => { $('f-time').disabled = e.target.checked; if (e.target.checked) $('f-time').value = ''; });
 function findCity(v) { v = v.trim().toLowerCase(); return CITIES.find(c => c[0] === v || c[1].toLowerCase() === v); }
-$('f-city').addEventListener('input', e => {
-  const c = findCity(e.target.value);
+function pickCity(c) {
   $('cityMsg').textContent = c ? `${c[1]} · ${c[2].toFixed(2)}, ${c[3].toFixed(2)} · ${c[4]}` : '';
   if (c) { $('f-lat').value = c[2]; $('f-lon').value = c[3]; $('f-tz').value = c[4]; }
+}
+function cityList(show) {
+  const ul = $('cityList'), v = $('f-city').value.trim().toLowerCase();
+  const exact = findCity(v);
+  const m = !show || !v || exact ? [] : CITIES.filter(c => c[0].includes(v) || c[1].toLowerCase().includes(v)).sort((x, y) => (x[0].startsWith(v) || x[1].toLowerCase().startsWith(v) ? 0 : 1) - (y[0].startsWith(v) || y[1].toLowerCase().startsWith(v) ? 0 : 1)).slice(0, 6);
+  ul.innerHTML = m.map((c, i) => `<li role="option"><button type="button" data-ci="${CITIES.indexOf(c)}" tabindex="-1">${esc(c[0])}<small>${esc(c[1])}</small></button></li>`).join('');
+  ul.hidden = !m.length; $('f-city').setAttribute('aria-expanded', String(!!m.length));
+}
+$('f-city').addEventListener('input', e => { pickCity(findCity(e.target.value)); cityList(true); });
+$('f-city').addEventListener('focus', () => cityList(true));
+$('f-city').addEventListener('blur', () => setTimeout(() => cityList(false), 180));
+$('f-city').addEventListener('keydown', e => {
+  const bs = [...$('cityList').querySelectorAll('button')]; if (!bs.length) return;
+  const i = bs.findIndex(b => b.classList.contains('on'));
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs.forEach(b => b.classList.remove('on')); bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].classList.add('on'); }
+  else if (e.key === 'Enter' && i >= 0) { e.preventDefault(); bs[i].click(); }
+  else if (e.key === 'Escape') cityList(false);
+});
+$('cityList').addEventListener('pointerdown', e => e.preventDefault());
+$('cityList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-ci]'); if (!b) return;
+  const c = CITIES[+b.dataset.ci]; $('f-city').value = c[0]; pickCity(c); cityList(false);
 });
 const moodsOf = p => !p || p.mood == null || p.mood === '' ? [] : Array.isArray(p.mood) ? p.mood : [+p.mood];
 const val = n => document.querySelector(`input[name=${n}]:checked`)?.value;

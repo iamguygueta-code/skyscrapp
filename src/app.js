@@ -62,7 +62,6 @@ function chips(el, arr, name, multi) {
 }
 chips('c-mood', MOODS, 'mood', true);
 $('c-mood').addEventListener('change', e => { const on = vals('mood'); if (on.length > 3) { e.target.checked = false; const h = $('moodHint'); if (h) { h.textContent = 'אפשר לבחור עד 3'; setTimeout(() => { h.textContent = ''; }, 2500); } } }); chips('c-money', MONEY, 'money'); chips('c-traits', TRAITS, 'traits', true);
-$('cities').innerHTML = CITIES.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('');
 {
   let tzs = []; try { tzs = Intl.supportedValuesOf('timeZone'); } catch (e) { tzs = [...new Set(CITIES.map(c => c[4]))]; }
   $('f-tz').innerHTML = tzs.map(t => `<option ${t === 'Asia/Jerusalem' ? 'selected' : ''}>${t}</option>`).join('');
@@ -70,10 +69,31 @@ $('cities').innerHTML = CITIES.map(c => `<option value="${c[0]}">${c[1]}</option
 $('f-hours').addEventListener('input', e => $('hoursOut').textContent = e.target.value);
 $('f-notime').addEventListener('change', e => { $('f-time').disabled = e.target.checked; if (e.target.checked) $('f-time').value = ''; });
 function findCity(v) { v = v.trim().toLowerCase(); return CITIES.find(c => c[0] === v || c[1].toLowerCase() === v); }
-$('f-city').addEventListener('input', e => {
-  const c = findCity(e.target.value);
+function pickCity(c) {
   $('cityMsg').textContent = c ? `${c[1]} · ${c[2].toFixed(2)}, ${c[3].toFixed(2)} · ${c[4]}` : '';
   if (c) { $('f-lat').value = c[2]; $('f-lon').value = c[3]; $('f-tz').value = c[4]; }
+}
+function cityList(show) {
+  const ul = $('cityList'), v = $('f-city').value.trim().toLowerCase();
+  const exact = findCity(v);
+  const m = !show || !v || exact ? [] : CITIES.filter(c => c[0].includes(v) || c[1].toLowerCase().includes(v)).sort((x, y) => (x[0].startsWith(v) || x[1].toLowerCase().startsWith(v) ? 0 : 1) - (y[0].startsWith(v) || y[1].toLowerCase().startsWith(v) ? 0 : 1)).slice(0, 6);
+  ul.innerHTML = m.map((c, i) => `<li role="option"><button type="button" data-ci="${CITIES.indexOf(c)}" tabindex="-1">${esc(c[0])}<small>${esc(c[1])}</small></button></li>`).join('');
+  ul.hidden = !m.length; $('f-city').setAttribute('aria-expanded', String(!!m.length));
+}
+$('f-city').addEventListener('input', e => { pickCity(findCity(e.target.value)); cityList(true); });
+$('f-city').addEventListener('focus', () => cityList(true));
+$('f-city').addEventListener('blur', () => setTimeout(() => cityList(false), 180));
+$('f-city').addEventListener('keydown', e => {
+  const bs = [...$('cityList').querySelectorAll('button')]; if (!bs.length) return;
+  const i = bs.findIndex(b => b.classList.contains('on'));
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs.forEach(b => b.classList.remove('on')); bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].classList.add('on'); }
+  else if (e.key === 'Enter' && i >= 0) { e.preventDefault(); bs[i].click(); }
+  else if (e.key === 'Escape') cityList(false);
+});
+$('cityList').addEventListener('pointerdown', e => e.preventDefault());
+$('cityList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-ci]'); if (!b) return;
+  const c = CITIES[+b.dataset.ci]; $('f-city').value = c[0]; pickCity(c); cityList(false);
 });
 const moodsOf = p => !p || p.mood == null || p.mood === '' ? [] : Array.isArray(p.mood) ? p.mood : [+p.mood];
 const val = n => document.querySelector(`input[name=${n}]:checked`)?.value;
