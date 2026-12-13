@@ -81,7 +81,7 @@ const vals = n => [...document.querySelectorAll(`input[name=${n}]:checked`)].map
 let wStep = 0;
 const wMethod = () => val('method') || 'both';
 let wFirst = !S.p, wJump = null;
-const wSteps = () => wFirst ? [0, 1] : wMethod() === 'num' ? [0, 1, 3] : [0, 1, 2, 3];
+const wSteps = () => wFirst ? (wMethod() === 'num' ? [0, 1] : [0, 1, 2]) : wMethod() === 'num' ? [0, 1, 3] : [0, 1, 2, 3];
 function showStep() {
   const seq = wSteps(); if (!seq.includes(wStep)) wStep = seq[0];
   const pos = seq.indexOf(wStep);
