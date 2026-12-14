@@ -13,3 +13,7 @@
 ## עריכה
 
 קוד המקור נמצא בתיקייה `src/`. אחרי שינוי מריצים `python3 src/build.py`, והפקודה בונה מחדש את `index.html`.
+
+## English version
+
+`/en/` is built automatically from the same sources. Translations live in `src/i18n/en.json` (Hebrew fragment → English). `python3 src/build.py` builds both languages and reports any untranslated fragment.

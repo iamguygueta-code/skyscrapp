@@ -6,6 +6,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const FIN = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
 function G(s, p = S.p?.pron || 'n') {
   s = String(s ?? '');
+  if (window.SKY_EN) return s;
   if (p === 'n') return s;
   s = s.replace(/את\/ה/g, p === 'f' ? 'את' : 'אתה');
   const IRR = { 'כתוב/י': ['כתוב', 'כתבי'], 'תעבור/י': ['תעבור', 'תעברי'], 'ונהנה/ית': ['ונהנה', 'ונהנית'], 'עבורו/ה': ['עבורו', 'עבורה'], 'הצע/י': ['הצע', 'הציעי'], 'הוסף/י': ['הוסף', 'הוסיפי'], 'התאם/י': ['התאם', 'התאימי'], 'הזכר/י': ['הזכר', 'היזכרי'], 'תכלול/י': ['תכלול', 'תכללי'], 'החזר/י': ['החזר', 'החזירי'], 'הזן/י': ['הזן', 'הזיני'] };
@@ -20,11 +21,18 @@ const styleOf = s => (S.p?.pron === 'f' ? s.styleF : s.style) || s.style;
 const sym = g => g.length === 1 ? g + '︎' : g;
 const sgn = i => SIGNS[i];
 const fmtDeg = d => `${Math.floor(d)}°${String(Math.floor((d % 1) * 60)).padStart(2, '0')}′`;
-const LS_KEY = 'skyscrapp-v1';
+const LS_KEY = window.SKY_EN ? 'skyscrapp-en-v1' : 'skyscrapp-v1';
 const GLYPH_FONT = `'Segoe UI Symbol','Noto Sans Symbols 2','Apple Symbols','DejaVu Sans',sans-serif`;
 
 let S = { p: null, num: null, chart: null, dream: null, plan: null, done: [], checkins: [], destiny: '' };
-try { const raw = localStorage.getItem(LS_KEY) || localStorage.getItem('kochav-tzafon-v1'); if (raw) S = Object.assign(S, JSON.parse(raw)); } catch (e) { }
+try {
+  const raw = localStorage.getItem(LS_KEY) || (window.SKY_EN ? null : localStorage.getItem('kochav-tzafon-v1'));
+  if (raw) S = Object.assign(S, JSON.parse(raw));
+  else if (window.SKY_EN) { const o = JSON.parse(localStorage.getItem('skyscrapp-v1') || 'null'); if (o && o.p) Object.assign(S, { p: o.p, num: o.num, chart: o.chart }); }
+} catch (e) { }
+/* language switch (website only) */
+function setLang(l) { try { localStorage.setItem('skyscrapp-lang', l); } catch (e) { } location.href = l === 'en' ? '/en/' + location.hash : '/' + location.hash; }
+if (window.SKY_WEB && !window.SKY_EN) { try { if (localStorage.getItem('skyscrapp-lang') === 'en' && !/[?&]he\b/.test(location.search)) location.replace('/en/' + location.hash); } catch (e) { } }
 const M = () => S.p?.method || 'both';
 const useA = () => M() !== 'num', useN = () => M() !== 'astro';
 const METHOD_HE = { astro: 'אסטרולוגיה', num: 'נומרולוגיה', both: 'אסטרולוגיה ונומרולוגיה' };
@@ -77,7 +85,7 @@ function cityList(show) {
   const ul = $('cityList'), v = $('f-city').value.trim().toLowerCase();
   const exact = findCity(v);
   const m = !show || !v || exact ? [] : CITIES.filter(c => c[0].includes(v) || c[1].toLowerCase().includes(v)).sort((x, y) => (x[0].startsWith(v) || x[1].toLowerCase().startsWith(v) ? 0 : 1) - (y[0].startsWith(v) || y[1].toLowerCase().startsWith(v) ? 0 : 1)).slice(0, 6);
-  ul.innerHTML = m.map((c, i) => `<li role="option"><button type="button" data-ci="${CITIES.indexOf(c)}" tabindex="-1">${esc(c[0])}<small>${esc(c[1])}</small></button></li>`).join('');
+  ul.innerHTML = m.map((c, i) => `<li role="option"><button type="button" data-ci="${CITIES.indexOf(c)}" tabindex="-1">${esc(c[0])}${c[1] !== c[0] ? `<small>${esc(c[1])}</small>` : ''}</button></li>`).join('');
   ul.hidden = !m.length; $('f-city').setAttribute('aria-expanded', String(!!m.length));
 }
 $('f-city').addEventListener('input', e => { pickCity(findCity(e.target.value)); cityList(true); });
